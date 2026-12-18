@@ -7,6 +7,10 @@ export type Message<T, Fields> = message.Message<T, Fields>
 export type CustomJson<T, Json> = message.CustomJson<T, Json>
 export type TypeRegistry = typeRegistry.TypeRegistry
 
+-- What proto.json.setBufferCodec takes.
+export type BufferSerializer = (input: buffer) -> string
+export type BufferDeserializer = (input: string) -> buffer
+
 local proto = {}
 
 export type Enum<T, Variants> = {
@@ -375,12 +379,33 @@ function proto.json.deserializeNumber(input: string | number): number
 	end
 end
 
-function proto.json.serializeBuffer(input: buffer): string
+local function serializeBufferBase64(input: buffer): string
 	return base64.encode(buffer.tostring(input))
 end
 
-function proto.json.deserializeBuffer(input: string): buffer
+local function deserializeBufferBase64(input: string): buffer
 	return buffer.fromstring(base64.decode(input))
+end
+
+local serializeBuffer: BufferSerializer = serializeBufferBase64
+local deserializeBuffer: BufferDeserializer = deserializeBufferBase64
+
+function proto.json.serializeBuffer(input: buffer): string
+	return serializeBuffer(input)
+end
+
+function proto.json.deserializeBuffer(input: string): buffer
+	return deserializeBuffer(input)
+end
+
+-- Sets the functions that write a `bytes` field to JSON and read it back. They are a base64 written in
+-- Luau until this is called, and passing nil for either goes back to that.
+--
+-- serializeBuffer and deserializeBuffer call whatever was set last, so this can be called after the
+-- generated messages have been required.
+function proto.json.setBufferCodec(serialize: BufferSerializer?, deserialize: BufferDeserializer?)
+	serializeBuffer = serialize or serializeBufferBase64
+	deserializeBuffer = deserialize or deserializeBufferBase64
 end
 
 return proto

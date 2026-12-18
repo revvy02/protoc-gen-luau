@@ -13,6 +13,7 @@ async fn create_samples_once() {
 
 fn generate_samples() {
     let files = [
+        "buffer_codec.proto",
         "descriptors.proto",
         "enum_regression.proto",
         "field_case_test.proto",
@@ -121,6 +122,11 @@ async fn run_luau_test(filename: &Path) {
 #[tokio::test]
 async fn basic() {
     run_luau_test(Path::new("basic.luau")).await;
+}
+
+#[tokio::test]
+async fn buffer_codec() {
+    run_luau_test(Path::new("buffer_codec.luau")).await;
 }
 
 #[tokio::test]

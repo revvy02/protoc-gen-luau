@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package buffer_codec;
+
+import "google/protobuf/any.proto";
+import "google/protobuf/wrappers.proto";
+
+message Inner {
+	bytes data = 1;
+}
+
+// One field for every way a message can hold bytes.
+message Container {
+	bytes single = 1;
+	optional bytes maybe = 2;
+	repeated bytes items = 3;
+	map<string, bytes> entries = 4;
+
+	oneof payload {
+		bytes case_bytes = 5;
+		string case_string = 6;
+	}
+
+	Inner inner = 7;
+	repeated Inner inner_items = 8;
+	map<string, Inner> inner_entries = 9;
+
+	google.protobuf.Any packed = 10;
+	google.protobuf.BytesValue wrapped = 11;
+}

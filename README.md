@@ -50,3 +50,23 @@ The exported script will export a type `Kind` that is a union string of all the 
 
 ### Any
 `Any` is supported, though these docs are not ready yet.
+
+### Bytes in JSON
+A `bytes` field is a `buffer` in Luau and base64 in JSON, as per Protobuf's rules. The generated `proto` module encodes and decodes it with a base64 written in Luau. That runs anywhere, but it is slow on large fields. On a host with a native base64, you can pass that in instead:
+```luau
+local proto = require("./LuauProtos/proto")
+
+-- nativeBase64 stands for whatever your host provides.
+proto.json.setBufferCodec(function(input: buffer): string
+	return nativeBase64.encode(input)
+end, function(input: string): buffer
+	return nativeBase64.decode(input)
+end)
+```
+- `proto.json.setBufferCodec(serialize: proto.BufferSerializer?, deserialize: proto.BufferDeserializer?)`
+	- `serialize` is `(input: buffer) -> string`. `jsonEncode` calls it for every `bytes` field.
+	- `deserialize` is `(input: string) -> buffer`. `jsonDecode` calls it for every `bytes` field.
+	- Passing `nil` for either goes back to the built-in base64 for it.
+	- To keep the JSON the same, `serialize` has to return standard base64 with padding.
+	- The `proto` module keeps the functions, and every Luau VM that requires the generated files has its own copy of it. Call this in each one before a message with `bytes` fields is JSON encoded or decoded there. It can be called after the generated files are required.
+	- `google.protobuf.BytesValue` is not affected. Its JSON is currently the bytes as they are, not base64.
